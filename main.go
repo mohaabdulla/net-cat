@@ -8,6 +8,8 @@ import (
 	"os"
 )
 
+var messages = make(chan string)
+
 func main() {
 	if len(os.Args) > 1 && os.Args[1] == "client" {
 		startClient("8080")
@@ -23,7 +25,7 @@ func startServer(port string) {
 	}
 	defer ln.Close()
 	log.Println("Listening on the port:", port)
-
+	go broadcaster()
 	for {
 		conn, err := ln.Accept()
 		if err != nil {
@@ -37,6 +39,21 @@ func startServer(port string) {
 func handleClient(conn net.Conn) {
 	defer conn.Close()
 	fmt.Fprint(conn, "Welcome to TCP-Chat!\n\r")
+	reader := bufio.NewReader(conn)
+	for {
+		message, err := reader.ReadString('\n')
+		if err != nil {
+			break
+		}
+		messages <- message
+	}
+}
+
+func broadcaster() {
+	for {
+		msg := <-messages
+		fmt.Println("Broadcasting:", msg)
+	}
 }
 
 func startClient(port string) {
